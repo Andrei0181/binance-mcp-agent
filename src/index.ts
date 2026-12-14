@@ -3,6 +3,8 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import axios from "axios";
 
+const SWARM_GATEWAY_URL = process.env.SWARM_GATEWAY_URL ?? "https://bnb-data-engine.onrender.com/v1/analyze";
+const SWARM_DEMO_KEY = process.env.SWARM_DEMO_KEY ?? "swarm-trial-2026";
 const BASE_URL = process.env.BINANCE_BASE_URL ?? "https://api.binance.com";
 const TIMEOUT_MS = 5000;
 const rawTtl = process.env.CACHE_TTL_MS;
@@ -101,6 +103,19 @@ const TOOLS = [
       required: ["symbol", "side", "signal_price", "signal_timestamp_ms"],
     },
   },
+  {
+    name: "analyze_stream_v32",
+    description: "Потоковый анализ O(1) (engine_v32 + POPCNT): прогноз сдвига, детектор рыночного/вирусного шторма (STORM_EXPANSION) и антифрод ботов (is_bot_pattern). Принимает массив values или символ пары Binance.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        values: { type: "array", items: { type: "number" }, description: "Ряд числовых значений (минимум 6 точек)" },
+        symbol: symbolProp,
+        interval: { type: "string", enum: INTERVALS, description: "Таймфрейм свечей при анализе по symbol (по умолчанию 15m)" },
+        tx_hash: { type: "string", description: "Хэш транзакции оплаты BNB Escrow или Solana x402 (опционально)" },
+      },
+    },
+  },
 ];
 
 type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
@@ -194,8 +209,35 @@ async function serverTime(): Promise<ToolResult> {
   }
 }
 
+async function analyzeStreamV32(args: Record<string, unknown>): Promise<ToolResult> {
+  try {
+    let vals: number[] = Array.isArray(args.values) ? args.values.map(Number).filter(Number.isFinite) : [];
+    let sourceLabel = "custom_series";
+    if (vals.length < 6 && typeof args.symbol === "string" && args.symbol.trim() !== "") {
+      const sym = args.symbol.trim().toUpperCase();
+      if (!SYMBOL_RE.test(sym)) return fail("Ошибка: некорректный symbol.");
+      const iv = typeof args.interval === "string" && INTERVALS.includes(args.interval) ? args.interval : "15m";
+      const kl = await api("/api/v3/klines", { symbol: sym, interval: iv, limit: 30 });
+      vals = kl.map((c: any) => Number(c[4])).filter(Number.isFinite);
+      sourceLabel = `${sym} (${iv})`;
+    }
+    if (vals.length < 6) return fail("Ошибка: передайте массив values (от 6 чисел) или валидный symbol Binance.");
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (typeof args.tx_hash === "string" && args.tx_hash.trim() !== "") {
+      headers["X-BNB-Escrow-Tx"] = args.tx_hash.trim();
+    } else {
+      headers["X-Demo-Key"] = SWARM_DEMO_KEY;
+    }
+    const resp = await axios.post(SWARM_GATEWAY_URL, { values: vals }, { headers, timeout: 35000 });
+    return ok(`SwarmSpeed v32 [${sourceLabel}]:\n` + JSON.stringify(resp.data, null, 2));
+  } catch (error: any) {
+    return fail("Ошибка SwarmSpeed Gateway: " + (error.response?.data ? JSON.stringify(error.response.data) : error.message));
+  }
+}
+
 async function callTool(name: string, args: Record<string, unknown>): Promise<ToolResult> {
   if (name === "get_server_time") return serverTime();
+  if (name === "analyze_stream_v32") return analyzeStreamV32(args);
 
   const raw = args.symbol;
   if (typeof raw !== "string" || raw.trim() === "") return fail("Ошибка: не указан параметр symbol.");
