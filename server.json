@@ -1,16 +1,16 @@
 {
-  "$schema": "https://modelcontextprotocol.io",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.Andrei0181/swarmspeed-v32-mcp",
   "description": "O(1) stream velocity (v32), POPCNT bot-fraud shield & live market collector via x402.",
   "version": "1.0.0",
   "repository": {
-    "url": "https://github.com/Andrei0181/binance-mcp-agent",
+    "url": "https://github.com",
     "source": "github"
   },
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://onrender.com"
+      "url": "https://https://onrender.com/mcp"
     }
   ]
 }
