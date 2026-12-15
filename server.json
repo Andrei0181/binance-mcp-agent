@@ -1,0 +1,16 @@
+{
+  "$schema": "https://modelcontextprotocol.io",
+  "name": "io.github.Andrei0181/swarmspeed-v32-mcp",
+  "description": "O(1) anchored sliding regression (engine_v32) + POPCNT bot-fraud shield & live Binance market collector with BNB/Solana x402 settlement.",
+  "version": "1.0.0",
+  "repository": {
+    "url": "https://github.com",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://onrender.com"
+    }
+  ]
+}
