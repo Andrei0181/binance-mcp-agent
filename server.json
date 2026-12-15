@@ -4,13 +4,13 @@
   "description": "O(1) stream velocity (v32), POPCNT bot-fraud shield & live market collector via x402.",
   "version": "1.0.0",
   "repository": {
-    "url": "https://github.com",
+    "url": "https://github.com/Andrei0181/binance-mcp-agent",
     "source": "github"
   },
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://https://onrender.com/mcp"
+      "url": "https://bnb-data-engine.onrender.com/mcp"
     }
   ]
 }
